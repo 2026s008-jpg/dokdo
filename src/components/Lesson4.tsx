@@ -1,9 +1,13 @@
 import React, { useState, useEffect } from "react";
-import { motion } from "motion/react";
-import { BookOpen, Send, Download, RefreshCw, Clipboard, CheckCircle, FileText } from "lucide-react";
+import { motion, AnimatePresence } from "motion/react";
+import { BookOpen, Send, Download, RefreshCw, Clipboard, CheckCircle, FileText, Sparkles, X, FileSignature } from "lucide-react";
 import { ActivityData } from "../types";
 
-export default function Lesson4() {
+export interface Lesson4Props {
+  openReflectionModal?: () => void;
+}
+
+export default function Lesson4({ openReflectionModal }: Lesson4Props) {
   const [data, setData] = useState<ActivityData>({
     teamNames: "",
     lessonTitle: "",
@@ -13,16 +17,25 @@ export default function Lesson4() {
   const [copied, setCopied] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
 
-  // Load saved content from localStorage on startup
+  // Load saved content from localStorage on startup and updates
   useEffect(() => {
-    const saved = localStorage.getItem("dokdo_activity_report");
-    if (saved) {
-      try {
-        setData(JSON.parse(saved));
-      } catch (e) {
-        console.error(e);
+    const loadSavedData = () => {
+      const saved = localStorage.getItem("dokdo_activity_report");
+      if (saved) {
+        try {
+          setData(JSON.parse(saved));
+        } catch (e) {
+          console.error(e);
+        }
       }
-    }
+    };
+
+    loadSavedData();
+
+    window.addEventListener("dokdo_activity_report_changed", loadSavedData);
+    return () => {
+      window.removeEventListener("dokdo_activity_report_changed", loadSavedData);
+    };
   }, []);
 
   const handleInputChange = (field: keyof ActivityData, value: any) => {
@@ -202,8 +215,18 @@ ${data.coText || "미입력"}
 
         {/* Big Essay Editor */}
         <div className="space-y-1">
-          <div className="flex justify-between items-center">
-            <label className="text-xs font-bold text-slate-700">📖 공동 집필 본문 제안서 (10줄 이내)</label>
+          <div className="flex justify-between items-center flex-wrap gap-2 pb-1">
+            <div className="flex items-center gap-2">
+              <label className="text-xs font-bold text-slate-700">📖 공동 집필 본문 제안서 (10줄 이내)</label>
+              <button
+                type="button"
+                onClick={openReflectionModal}
+                className="px-2.5 py-1.5 bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white text-[10px] font-bold rounded-lg flex items-center gap-1 transition-all shadow-xs cursor-pointer"
+              >
+                <Sparkles className="w-3.5 h-3.5 animate-pulse" />
+                <span>소감문 작성하기 (AI 자동)</span>
+              </button>
+            </div>
             <span className="text-[10px] text-slate-400 font-mono">
               글자 수: {data.coText.length}자
             </span>
@@ -212,7 +235,7 @@ ${data.coText || "미입력"}
             rows={6}
             value={data.coText}
             onChange={(e) => handleInputChange("coText", e.target.value)}
-            placeholder="이곳에 한일 중·고등학교 역사 수업에 함께 실을 독도 사실 단원 내용을 객관적 어조로 직접 집필해 주세요..."
+            placeholder="이곳에 한일 중·고등학교 역사 수업에 함께 실을 독도 사실 단원 내용을 객관적 어조로 직접 집필해 주세요... 혹은 상단의 '소감문 작성하기' 단추를 이용해 AI의 맞춤형 단락 추천을 받아볼 수 있습니다."
             className="w-full text-xs p-4 border border-slate-200 rounded-xl focus:outline-hidden focus:ring-1 focus:ring-indigo-500 bg-slate-50/50 leading-relaxed font-serif"
           />
         </div>
